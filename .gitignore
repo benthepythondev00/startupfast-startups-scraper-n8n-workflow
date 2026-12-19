@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.log
+startupfast-launches.json
+startupfast-launches-state.json
+node_modules/

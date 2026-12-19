@@ -1,0 +1,8 @@
+{
+  "categorySlugs": [
+    "ai"
+  ],
+  "sort": "recent",
+  "maxResultsPerCategory": 3,
+  "maxPagesPerCategory": 1
+}

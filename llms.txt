@@ -1,0 +1,33 @@
+# StartupFast Launch Monitor with n8n
+
+> Importable n8n workflow and GitHub Action that run the StartupFast Scraper Apify Actor for one or more category slugs, compare each startup project with the previous run, and send new projects plus upvote, comment, tagline, website and category changes to Slack with optional Google Sheets rows.
+
+## Key facts
+
+- Workflow file: `workflows/startupfast-launch-monitor.json`
+- Actor: https://apify.com/benthepythondev/startupfast-startups-scraper
+- Business: apify, publisher benthepythondev
+- Purpose: monitor new StartupFast startup launches by category and report new projects and engagement or listing changes across runs
+- Inputs: `categorySlugs` (up to 25 slugs in one run), `sort` (`recent`, `upvotes` or `alphabetical`), `maxResultsPerCategory` (1 to 500), `maxPagesPerCategory` (1 to 50)
+- Outputs: slug, name, tagline, project_url, website_url, logo_url, categories, category_slugs, upvotes, comments, source_rank, matched_categories, category_ranks, rank, source_url, scraped_at, source, change_type, changed_fields, previous, upvotes_delta, comments_delta, first_seen, last_seen
+- Change detection: projects keyed by StartupFast slug in n8n workflow static data or a JSON state file for the GitHub Action; entries unseen for 90 days are pruned; rankings and removed projects are not reported
+- Deliveries: Slack incoming webhook, Google Sheets append, or a JSON file from the GitHub Action
+- Credentials: one Apify API token in a Header Auth credential. No StartupFast account, login, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 18 December 2026 the Store page listed the Actor from $0.80 per 1,000 results; Free plan event prices were $0.00005 per run start and $0.001 per saved project.
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/startupfast-startups-scraper-n8n-workflow/blob/main/README.md): setup, inputs, outputs, cost, terms and FAQ
+- [startupfast-launch-monitor.json](https://github.com/benthepythondev00/startupfast-startups-scraper-n8n-workflow/blob/main/workflows/startupfast-launch-monitor.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/startupfast-startups-scraper-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_startupfast_watch.py](https://github.com/benthepythondev00/startupfast-startups-scraper-n8n-workflow/blob/main/scripts/run_startupfast_watch.py): standard-library Python runner
+- [real-run.json](https://github.com/benthepythondev00/startupfast-startups-scraper-n8n-workflow/blob/main/examples/real-run.json): three real rows from the live Actor run on 18 December 2026
+
+## Links
+
+- StartupFast Scraper Actor: https://apify.com/benthepythondev/startupfast-startups-scraper
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- n8n HTTP Request node: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions
+- StartupFast terms of service: https://www.startupfa.st/legal/terms
+- StartupFast robots.txt: https://www.startupfa.st/robots.txt

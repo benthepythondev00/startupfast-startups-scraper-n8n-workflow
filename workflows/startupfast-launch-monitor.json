@@ -1,0 +1,330 @@
+{
+  "name": "Monitor new StartupFast launches with Slack and Sheets",
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        -360
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 400,
+        "content": "## Daily StartupFast launch monitor\n\nRuns the [StartupFast Scraper](https://apify.com/benthepythondev/startupfast-startups-scraper) Apify Actor once for all selected category slugs, compares each startup project with the previous run, and sends new projects plus upvote, comment and listing changes to Slack with optional Google Sheets rows.\n\n**Who it is for:** founders tracking competitor launches, VCs and scouts watching new products, agencies building prospect lists, and market researchers following AI, SaaS or developer-tool directories.\n\n**How it works:** set category slugs and result caps below, attach an Apify token, run once to seed the snapshot, then activate the daily schedule. The snapshot lives in n8n workflow static data, so no database is needed.\n\n**Requirements:** an Apify API token in the Header Auth credential named `Authorization: Bearer YOUR_APIFY_TOKEN`. Replace the Slack webhook and Google Sheet placeholders before activating.\n\nCosts come from Apify pay-per-event pricing on the Actor page. On 18 December 2026 the Store page listed the Actor from $0.80 per 1,000 results; on the Free plan a run start costs $0.00005 and each saved project costs $0.001. One run for two categories with 20 results each costs at most about $0.04005. Narrow `categories` and `maxResultsPerCategory` to keep runs small."
+      }
+    },
+    {
+      "name": "Configure monitoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -320
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 240,
+        "content": "### 1. Configure monitoring\nEdit **Set watch settings**. Put comma or newline separated StartupFast category slugs in `categories` such as `ai, saas` (maximum 25 in one run). `sort` accepts `recent`, `upvotes` or `alphabetical`. `maxResultsPerCategory` caps projects from 1 to 500 and `maxPagesPerCategory` caps source pages from 1 to 50. All categories go to **Run StartupFast Scraper** in one Actor run, which merges duplicate projects across categories."
+      }
+    },
+    {
+      "name": "Daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set watch settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -300,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sfl000000001",
+              "name": "categories",
+              "value": "ai, saas",
+              "type": "string"
+            },
+            {
+              "id": "sfl000000002",
+              "name": "sort",
+              "value": "recent",
+              "type": "string"
+            },
+            {
+              "id": "sfl000000003",
+              "name": "maxResultsPerCategory",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "sfl000000004",
+              "name": "maxPagesPerCategory",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "sfl000000005",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        -320
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 190,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run StartupFast Scraper**. Never paste a token into the JSON export."
+      }
+    },
+    {
+      "name": "Build Actor input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const config = $('Set watch settings').first().json;\nconst normalize = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');\nconst raw = String(config.categories || '').split(/[\\n,]/).map((item) => item.trim()).filter(Boolean);\nconst seen = new Set();\nconst categorySlugs = [];\nfor (const item of raw) {\n  if (item.length > 120) throw new Error('Each StartupFast category slug must be 120 characters or fewer');\n  const slug = normalize(item);\n  if (!slug || seen.has(slug)) continue;\n  seen.add(slug);\n  categorySlugs.push(slug);\n}\nif (!categorySlugs.length) throw new Error('Set at least one StartupFast category slug in Set watch settings');\nif (categorySlugs.length > 25) throw new Error('At most 25 StartupFast category slugs per run');\nconst sort = String(config.sort || 'recent').trim().toLowerCase();\nif (!['recent', 'upvotes', 'alphabetical'].includes(sort)) throw new Error('sort must be recent, upvotes or alphabetical');\nconst maxResultsPerCategory = Math.max(1, Math.min(500, Math.trunc(Number(config.maxResultsPerCategory) || 20)));\nconst maxPagesPerCategory = Math.max(1, Math.min(50, Math.trunc(Number(config.maxPagesPerCategory) || 2)));\nreturn [{\n  json: {\n    categorySlugs,\n    sort,\n    maxResultsPerCategory,\n    maxPagesPerCategory,\n    slackWebhookUrl: String(config.slackWebhookUrl || ''),\n  },\n}];"
+      }
+    },
+    {
+      "name": "Run StartupFast Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/benthepythondev~startupfast-startups-scraper/run-sync-get-dataset-items?timeout=300&format=json&clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ categorySlugs: $json.categorySlugs, sort: $json.sort, maxResultsPerCategory: $json.maxResultsPerCategory, maxPagesPerCategory: $json.maxPagesPerCategory }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Detect changes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -320
+      ],
+      "parameters": {
+        "width": 400,
+        "height": 250,
+        "content": "### 3. Detect launch changes\nThe Code node removes any Actor `no_results` marker, deduplicates projects by StartupFast slug, and compares name, tagline, website, categories and category slugs, upvotes and comments with the stored snapshot. New and changed projects are ranked with new launches first, then by upvotes and comments. Rankings (`rank`, `source_rank`) are not compared because they move whenever other launches appear. State entries older than 90 days are pruned."
+      }
+    },
+    {
+      "name": "Detect launch changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst settings = $('Set watch settings').first().json;\nconst clean = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst normalizeSlug = (value) => clean(value).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');\nconst toIntOrNull = (value) => {\n  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;\n  const n = Number(value);\n  return Number.isFinite(n) ? Math.trunc(n) : null;\n};\nconst asList = (value) => Array.isArray(value) ? value.map((item) => clean(item)).filter(Boolean) : [];\nconst rawRows = [];\nfor (const item of items) {\n  const entry = item.json;\n  let list = [];\n  if (Array.isArray(entry)) list = entry;\n  else if (entry && Array.isArray(entry.items)) list = entry.items;\n  else if (entry && Array.isArray(entry.data)) list = entry.data;\n  else if (entry && typeof entry === 'object') list = [entry];\n  for (const row of list) {\n    if (row && typeof row === 'object') rawRows.push(row);\n  }\n}\nconst candidates = new Map();\nfor (const row of rawRows) {\n  if (row.status === 'no_results') continue;\n  const slug = normalizeSlug(row.slug || row.id);\n  if (!slug) continue;\n  if (candidates.has(slug)) continue;\n  const categoryRanks = row.category_ranks && typeof row.category_ranks === 'object' && !Array.isArray(row.category_ranks) ? row.category_ranks : {};\n  candidates.set(slug, {\n    slug,\n    name: clean(row.name),\n    tagline: clean(row.tagline),\n    project_url: clean(row.project_url),\n    website_url: clean(row.website_url),\n    logo_url: clean(row.logo_url),\n    categories: asList(row.categories),\n    category_slugs: asList(row.category_slugs),\n    upvotes: toIntOrNull(row.upvotes),\n    comments: toIntOrNull(row.comments),\n    source_rank: toIntOrNull(row.source_rank),\n    matched_categories: asList(row.matched_categories),\n    category_ranks: categoryRanks,\n    rank: toIntOrNull(row.rank),\n    source_url: clean(row.source_url),\n    scraped_at: clean(row.scraped_at),\n    source: clean(row.source) || 'StartupFast',\n  });\n}\nif (!candidates.size) return [];\nconst sortedCandidates = Array.from(candidates.values()).sort((a, b) => {\n  const ar = a.rank === null ? 1000000000 : a.rank;\n  const br = b.rank === null ? 1000000000 : b.rank;\n  if (ar !== br) return ar - br;\n  const av = a.upvotes === null ? -1 : a.upvotes;\n  const bv = b.upvotes === null ? -1 : b.upvotes;\n  if (bv !== av) return bv - av;\n  const ac = a.comments === null ? -1 : a.comments;\n  const bc = b.comments === null ? -1 : b.comments;\n  if (bc !== ac) return bc - ac;\n  return a.name.toLowerCase().localeCompare(b.name.toLowerCase());\n});\nconst staticData = $getWorkflowStaticData('global');\nconst previous = staticData.startupFastLaunchesSeen && typeof staticData.startupFastLaunchesSeen === 'object' ? staticData.startupFastLaunchesSeen : {};\nconst next = { ...previous };\nconst now = new Date().toISOString();\nconst changes = [];\nconst fields = ['name', 'tagline', 'website_url', 'categories', 'category_slugs', 'upvotes', 'comments'];\nconst sameValue = (field, a, b) => {\n  if (field === 'categories' || field === 'category_slugs') return JSON.stringify(asList(a)) === JSON.stringify(asList(b));\n  if (field === 'upvotes' || field === 'comments') return toIntOrNull(a) === toIntOrNull(b);\n  return clean(a) === clean(b);\n};\nconst previousValue = (field, entry) => {\n  if (field === 'categories' || field === 'category_slugs') return asList(entry[field]);\n  if (field === 'upvotes' || field === 'comments') return toIntOrNull(entry[field]);\n  return clean(entry[field]);\n};\nfor (const row of sortedCandidates) {\n  const key = row.slug;\n  const prev = previous[key];\n  if (!prev || typeof prev !== 'object') {\n    next[key] = { ...row, first_seen: now, last_seen: now };\n    changes.push({\n      ...row,\n      change_type: 'new',\n      changed_fields: [],\n      previous: {},\n      upvotes_delta: 0,\n      comments_delta: 0,\n      first_seen: now,\n      last_seen: now,\n    });\n    continue;\n  }\n  const changed = fields.filter((field) => !sameValue(field, row[field], prev[field]));\n  const firstSeen = clean(prev.first_seen) || now;\n  if (!changed.length) {\n    next[key] = { ...prev, ...row, first_seen: firstSeen, last_seen: now };\n    continue;\n  }\n  const previousValues = {};\n  for (const field of changed) previousValues[field] = previousValue(field, prev);\n  const upvotesDelta = (row.upvotes || 0) - (toIntOrNull(prev.upvotes) || 0);\n  const commentsDelta = (row.comments || 0) - (toIntOrNull(prev.comments) || 0);\n  next[key] = { ...row, first_seen: firstSeen, last_seen: now };\n  changes.push({\n    ...row,\n    change_type: 'updated',\n    changed_fields: changed,\n    previous: previousValues,\n    upvotes_delta: upvotesDelta,\n    comments_delta: commentsDelta,\n    first_seen: firstSeen,\n    last_seen: now,\n  });\n}\nconst cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;\nfor (const key of Object.keys(next)) {\n  const entry = next[key];\n  if (!entry || typeof entry !== 'object') continue;\n  const seen = Date.parse(clean(entry.last_seen));\n  if (Number.isFinite(seen) && seen < cutoff) delete next[key];\n}\nstaticData.startupFastLaunchesSeen = next;\nif (!changes.length) return [];\nchanges.sort((a, b) => {\n  if (a.change_type !== b.change_type) return a.change_type === 'new' ? -1 : 1;\n  const ar = a.rank === null ? 1000000000 : a.rank;\n  const br = b.rank === null ? 1000000000 : b.rank;\n  if (ar !== br) return ar - br;\n  const av = a.upvotes === null ? -1 : a.upvotes;\n  const bv = b.upvotes === null ? -1 : b.upvotes;\n  if (bv !== av) return bv - av;\n  const ac = a.comments === null ? -1 : a.comments;\n  const bc = b.comments === null ? -1 : b.comments;\n  if (bc !== ac) return bc - ac;\n  return clean(a.name).toLowerCase().localeCompare(clean(b.name).toLowerCase());\n});\nconst shortTagline = (value, limit = 160) => {\n  const text = clean(value);\n  if (text.length <= limit) return text;\n  return text.slice(0, limit - 3).trimEnd() + '...';\n};\nconst newCount = changes.filter((row) => row.change_type === 'new').length;\nconst updatedCount = changes.length - newCount;\nconst parts = [];\nif (newCount) parts.push(newCount + ' new');\nif (updatedCount) parts.push(updatedCount + ' updated');\nconst subject = 'StartupFast launch monitor: ' + parts.join(', ');\nconst lines = changes.map((row, index) => {\n  let status = row.change_type;\n  if (row.change_type === 'updated') {\n    const bits = [];\n    if (row.changed_fields.includes('upvotes')) {\n      const before = row.previous.upvotes === null || row.previous.upvotes === undefined ? '?' : row.previous.upvotes;\n      const after = row.upvotes === null || row.upvotes === undefined ? '?' : row.upvotes;\n      bits.push('upvotes ' + before + ' -> ' + after);\n    }\n    if (row.changed_fields.includes('comments')) {\n      const before = row.previous.comments === null || row.previous.comments === undefined ? '?' : row.previous.comments;\n      const after = row.comments === null || row.comments === undefined ? '?' : row.comments;\n      bits.push('comments ' + before + ' -> ' + after);\n    }\n    const others = row.changed_fields.filter((field) => field !== 'upvotes' && field !== 'comments');\n    if (others.length) bits.push(others.join(', '));\n    status = 'updated: ' + bits.join('; ');\n  }\n  const meta = [\n    'categories: ' + (row.categories.length ? row.categories.join(', ') : 'none'),\n    (row.upvotes || 0) + ' upvotes',\n    (row.comments || 0) + ' comments',\n  ];\n  const block = [(index + 1) + '. ' + (row.name || '?') + ' (' + status + ')', meta.join(' | ')];\n  const tagline = shortTagline(row.tagline);\n  if (tagline) block.push('tagline: ' + tagline);\n  if (row.website_url) block.push(row.website_url);\n  if (row.project_url) block.push(row.project_url);\n  return block.join('\\n');\n});\nreturn [{\n  json: {\n    count: changes.length,\n    new_count: newCount,\n    updated_count: updatedCount,\n    subject,\n    digest: lines.join('\\n\\n') + '\\n\\nPowered by https://apify.com/benthepythondev/startupfast-startups-scraper',\n    slackWebhookUrl: clean(settings.slackWebhookUrl),\n    projects: changes,\n  },\n}];"
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -320
+      ],
+      "parameters": {
+        "width": 360,
+        "height": 210,
+        "content": "### 4. Deliver the digest\nReplace the Slack webhook URL in **Set watch settings** and the Google Sheet ID on **Append to Google Sheets**. Both destinations receive the same new and changed projects. When a run finds no changes, the Code node returns no items and both delivery nodes are skipped."
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split project rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        720,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "projects",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        980,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "StartupFast Launches"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Set watch settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set watch settings": {
+      "main": [
+        [
+          {
+            "node": "Build Actor input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Actor input": {
+      "main": [
+        [
+          {
+            "node": "Run StartupFast Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run StartupFast Scraper": {
+      "main": [
+        [
+          {
+            "node": "Detect launch changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect launch changes": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split project rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split project rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "startupfast-launch-monitor-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,95 @@
+[
+  {
+    "id": "flatinbox",
+    "slug": "flatinbox",
+    "name": "FlatInbox",
+    "tagline": "FlatInbox is free business email on your own domain, with unlimited team members, addresses and domains. Each person gets their own address and login, and shared addresses like contact@ and sales@ land in one inbox the team answers together. It works with any domain, wherever it was bought, and old mail from Gmail, iCloud, Yahoo or Zoho can be imported free. It runs in any web browser on a computer or phone, with free apps for Mac and Windows. When a business needs more, Flat is one price for the whole team, never per person.",
+    "project_url": "https://www.startupfa.st/projects/flatinbox",
+    "website_url": "https://flatinbox.com",
+    "logo_url": "https://9s82gn6mgv.ufs.sh/f/gCFgcDLxaF0QIOQU3NN6RHDVtCuzKUf6qyA0TFhLwkX1dIQZ",
+    "categories": [
+      "SaaS",
+      "Productivity",
+      "Artificial Intelligence"
+    ],
+    "category_slugs": [
+      "saas",
+      "productivity",
+      "ai"
+    ],
+    "upvotes": null,
+    "comments": 1,
+    "source_rank": 1,
+    "matched_categories": [
+      "ai"
+    ],
+    "category_ranks": {
+      "ai": 1
+    },
+    "source_url": "https://www.startupfa.st/categories?category=ai&sort=recent&page=1",
+    "scraped_at": "2026-12-18T03:17:03.034430+00:00",
+    "rank": 1
+  },
+  {
+    "id": "unive",
+    "slug": "unive",
+    "name": "Unive",
+    "tagline": "Unive is an AI college admissions counselor for high school students applying to U.S. universities. It gives every student the guidance a private admissions consultant provides, at a fraction of the price, with the whole application in one place. Get sentence-by-sentence feedback on your Common App and supplemental essays, with built-in AI and plagiarism checks. Build a balanced list of reach, target and safety schools, see your admission chances at each one based on real admissions data, find scholarships you qualify for, and practice college interviews with a voice AI. A personalized roadmap keeps deadlines, essays and documents on track, and parents can follow progress in the same workspace. Unive is trained on 2,447 successful applications to top U.S. and UK universities. Unive students have been admitted to all eight Ivy League schools, and students rate Unive 4.9 out of 5.",
+    "project_url": "https://www.startupfa.st/projects/unive",
+    "website_url": "https://unive.ai",
+    "logo_url": "https://9s82gn6mgv.ufs.sh/f/gCFgcDLxaF0QWYbhKApv5ru1SwfYLg7I3UKQ0cZblTjyksJi",
+    "categories": [
+      "Artificial Intelligence",
+      "Productivity",
+      "Education Tech"
+    ],
+    "category_slugs": [
+      "ai",
+      "productivity",
+      "edtech"
+    ],
+    "upvotes": null,
+    "comments": 1,
+    "source_rank": 2,
+    "matched_categories": [
+      "ai"
+    ],
+    "category_ranks": {
+      "ai": 2
+    },
+    "source_url": "https://www.startupfa.st/categories?category=ai&sort=recent&page=1",
+    "scraped_at": "2026-12-18T03:17:03.034602+00:00",
+    "rank": 2
+  },
+  {
+    "id": "dino-ai",
+    "slug": "dino-ai",
+    "name": "Dino AI",
+    "tagline": "Dino AI, an AI English learning app for children, is a structured digital English teacher for learners aged 4–13. It combines a CEFR-aligned curriculum with personalized AI teachers to help children develop listening, speaking, reading, and writing skills at an appropriate level and pace. The program includes six learning levels from Pre-A1 to B1, with lessons covering vocabulary, phonics, grammar, communication, reading, and writing. Children can follow guided classes, practice through interactive activities, and learn with AI teachers that adapt to responses, provide supportive speaking guidance, and remember progress between lessons. Parents can use lesson, weekly, and monthly progress reports, personalized learning plans, placement assessments, and ongoing proficiency tracking to understand development and identify the next goals. Dino AI provides a continuous learning path rather than isolated language exercises, combining structured courses, adaptive instruction, and regular practice in one mobile app. It is designed to build consistent English habits and communication confidence while giving families clear visibility into a child’s progress.",
+    "project_url": "https://www.startupfa.st/projects/dino-ai",
+    "website_url": "https://dinoai.ai/",
+    "logo_url": "https://9s82gn6mgv.ufs.sh/f/gCFgcDLxaF0Qa2bL3WPiZXp7oDhmlYf6x1VKTnu3tC2zAH0d",
+    "categories": [
+      "Artificial Intelligence",
+      "Education Tech",
+      "Natural Language Processing"
+    ],
+    "category_slugs": [
+      "ai",
+      "edtech",
+      "nlp"
+    ],
+    "upvotes": 0,
+    "comments": 1,
+    "source_rank": 3,
+    "matched_categories": [
+      "ai"
+    ],
+    "category_ranks": {
+      "ai": 3
+    },
+    "source_url": "https://www.startupfa.st/categories?category=ai&sort=recent&page=1",
+    "scraped_at": "2026-12-18T03:17:03.034718+00:00",
+    "rank": 3
+  }
+]
